@@ -20,13 +20,23 @@ client = TMDBClient()
 
 @router.post("/votes")
 async def submit_vote(payload: dict, db: AsyncSession = Depends(get_db), redis: Redis = Depends(get_redis)):
-    user = (await db.execute(select(User).where(User.id == payload["user_id"]))).scalar_one_or_none()
+    try:
+        circle_id = uuid.UUID(str(payload["circle_id"]))
+        user_id = uuid.UUID(str(payload["user_id"]))
+        vote_type = VoteType(payload["vote_type"])
+        show_id = int(payload["show_id"])
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid vote") from exc
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    show = (await db.execute(select(Show).where(Show.tmdb_id == int(payload["show_id"])))).scalar_one_or_none()
+    if user.circle_id != circle_id:
+        raise HTTPException(status_code=403, detail="User is outside this circle")
+
+    show = (await db.execute(select(Show).where(Show.tmdb_id == show_id))).scalar_one_or_none()
     if not show:
-        details = await client.get_show_details(int(payload["show_id"]))
+        details = await client.get_show_details(show_id)
         show = Show(
             tmdb_id=details["id"],
             title=details.get("name", "Unknown"),
@@ -44,8 +54,8 @@ async def submit_vote(payload: dict, db: AsyncSession = Depends(get_db), redis: 
         await db.flush()
 
     vote = (await db.execute(select(Vote).where(Vote.show_id == show.id, Vote.user_id == user.id))).scalar_one_or_none()
-    vote_type = VoteType(payload["vote_type"])
     if vote:
+        vote.circle_id = circle_id
         vote.vote_type = vote_type
     else:
         db.add(Vote(show_id=show.id, user_id=user.id, circle_id=uuid.UUID(payload["circle_id"]), vote_type=vote_type))
