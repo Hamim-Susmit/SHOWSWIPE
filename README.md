@@ -2,7 +2,7 @@
 
 A Tinder-style TV discovery app where your Binge Circle swipes together and surfaces shared matches.
 
-![Screenshot placeholder](./docs/screenshot-placeholder.png)
+A local prototype. The backend checks circle membership when recording a vote, but the app does not authenticate voters. Use test accounts and keep the services local.
 
 ## Prerequisites
 - Node 20
@@ -11,8 +11,8 @@ A Tinder-style TV discovery app where your Binge Circle swipes together and surf
 
 ## Quick start
 ```bash
-git clone <your-repo-url>
-cd showswipe
+git clone https://github.com/Hamim-Susmit/SHOWSWIPE.git
+cd SHOWSWIPE
 cp .env.example .env
 # Add your TMDB_API_KEY to .env
 docker compose up
@@ -22,7 +22,11 @@ docker compose up
 ```
 
 ## Architecture overview
-ShowSwipe uses a React + Vite frontend with Zustand state, and a FastAPI backend with async SQLAlchemy, Redis caching, and WebSocket events. The implementation follows the phased plan in the build prompt: infrastructure, backend core/models/services/routers, frontend swipe experience, real-time events, and polish.
+ShowSwipe uses a React + Vite frontend with Zustand state, and a FastAPI backend with async SQLAlchemy, Redis caching, and WebSocket events.
+
+## Backend tests
+
+From `backend/`, run `python -m pip install -r requirements.txt pytest` and `python -m pytest -q tests` with Python 3.11. The tests cover voting and match updates.
 
 ## TMDB API key
 Register for a TMDB API key at: https://www.themoviedb.org/settings/api
