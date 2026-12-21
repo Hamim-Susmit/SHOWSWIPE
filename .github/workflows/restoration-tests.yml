@@ -1,0 +1,30 @@
+name: Restoration validation
+on:
+  pull_request:
+    branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q .
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://fixture:fixture@localhost/fixture
+          TMDB_API_KEY: fixture
+          REDIS_URL: redis://localhost:6379
+          SECRET_KEY: local-test-only
